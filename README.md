@@ -1,0 +1,91 @@
+# Karamogo
+
+**Un professeur qui parle la langue de l'enfant.**
+Karamogo (« professeur » en dioula) aide les enfants privés d'école au Burkina Faso à apprendre à lire et à compter, en français et en mooré, sur un simple téléphone Android, même avec une connexion faible.
+
+Projet open source sous licence [Apache 2.0](LICENSE).
+
+## Ce que fait la V1 (version d'essai)
+
+- L'enfant choisit sa langue (français ou mooré) et reçoit un **code à 4 chiffres**. Aucun nom n'est demandé.
+- **11 leçons** pour commencer (55 exercices) :
+  - **Lire** : voyelles, lettres M et B, syllabes, premiers mots
+  - **Compter** : jusqu'à 5, jusqu'à 10, reconnaître les nombres, additions et soustractions jusqu'à 10
+- Le professeur **parle** : l'appli lit chaque consigne à voix haute, avec la voix française du téléphone (gratuite et hors ligne) ou avec un enregistrement en mooré quand il existe.
+- L'enfant répond en touchant de grands boutons. En cas d'erreur, la bonne réponse s'affiche et l'exercice revient une fois à la fin de la leçon.
+- De 0 à 3 étoiles par leçon. Une leçon s'ouvre quand la précédente a au moins une étoile.
+- **Hors ligne** : les leçons sont gardées sur le téléphone, et les résultats sont envoyés à Supabase dès que le réseau revient.
+
+## Installer et lancer
+
+Il faut Flutter (version 3.24 ou plus récente) et un téléphone Android.
+
+1. Récupère le code :
+   ```bash
+   git clone https://github.com/mo1805h/karamogo.git
+   cd karamogo
+   ```
+2. Génère les fichiers Android manquants (tes fichiers existants ne sont pas écrasés) :
+   ```bash
+   flutter create . --project-name karamogo --org com.karamogo --platforms android
+   ```
+3. Installe les dépendances et vérifie le code :
+   ```bash
+   flutter pub get
+   flutter analyze
+   flutter test
+   ```
+4. Branche ton téléphone. Sur le téléphone : **Settings → About phone →** appuie 7 fois sur **Build number**, puis **Settings → System → Developer options → USB debugging** (activé). Ensuite :
+   ```bash
+   flutter run
+   ```
+5. Pour créer le fichier à envoyer par WhatsApp :
+   ```bash
+   flutter build apk --release
+   ```
+   Le fichier se trouve dans `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Ajouter les voix en mooré
+
+1. Enregistre la consigne avec ton téléphone (format `.m4a` ou `.mp3`).
+2. Dans Supabase : **Storage → audio → Upload file**. Range les fichiers par leçon, par exemple `mos/calcul-01-intro.m4a`.
+3. Clique sur le fichier → **Get URL** et copie le lien.
+4. **Table Editor → lessons** (colonne `audio_intro_mos`) ou **exercises** (colonne `audio_prompt_mos`) : colle le lien sur la bonne ligne.
+
+L'appli joue automatiquement l'enregistrement pour les enfants qui ont choisi le mooré. Tant qu'il n'y en a pas, elle utilise la voix française et affiche « Audio en mooré bientôt disponible ».
+
+## Ajouter ou modifier des leçons
+
+Tout se fait dans Supabase, sans republier l'appli :
+
+- **lessons** : une ligne par leçon (`subject` = `lecture` ou `calcul`, `sort_order` = ordre d'affichage).
+- **exercises** : une ligne par exercice. `kind` peut valoir `choose_letter`, `choose_syllable`, `choose_number`, `count_objects` ou `choose_word`. `options` contient la liste des 4 choix, par exemple `["1","2","3","4"]`, et `answer` la bonne réponse.
+
+Les enfants reçoivent les nouvelles leçons au prochain démarrage de l'appli avec du réseau, ou en tirant l'écran vers le bas.
+
+## Organisation du code
+
+```
+lib/
+  main.dart               démarrage, Supabase, choix de l'écran
+  config.dart             adresse et clé publique Supabase
+  models.dart             Lesson, Exercise, ChildSession, LessonProgress
+  services/repository.dart  données, cache hors ligne, file d'envoi
+  services/voice.dart     voix du téléphone + enregistrements audio
+  screens/                accueil, code, leçons, leçon
+supabase/migrations/      tables, sécurité, fonctions, leçons de départ
+```
+
+## Données et vie privée
+
+- Seules ces données sont enregistrées : un code à 4 chiffres, la langue, et les réponses aux exercices. Aucun nom, aucune photo, aucune voix d'enfant.
+- Les tables des enfants ne sont pas lisibles directement. Tout passe par des fonctions qui vérifient le code secret du téléphone.
+- La clé dans `config.dart` est la clé **publique** de Supabase : elle est faite pour être mise dans une appli.
+
+## Prochaines étapes
+
+- Enregistrer les voix en mooré pour les 11 leçons
+- Tableau de bord pour les animateurs (enfants en retard, notions difficiles)
+- Correction et adaptation par IA (modèle gratuit côté serveur)
+- Réponses à voix haute (reconnaissance vocale)
+- Ligne téléphonique pour les téléphones simples
