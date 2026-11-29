@@ -16,7 +16,11 @@ Projet open source sous licence [Apache 2.0](LICENSE).
 - De 0 à 3 étoiles par leçon. Une leçon s'ouvre quand la précédente a au moins une étoile.
 - **Hors ligne** : les leçons sont gardées sur le téléphone, et les résultats sont envoyés à Supabase dès que le réseau revient.
 
-## Installer et lancer
+## Télécharger l'appli sans ordinateur
+
+À chaque mise à jour du code, GitHub compile l'appli tout seul (fichier `.github/workflows/build-apk.yml`). Sur le téléphone : ouvre la page du dépôt → **Releases** → dernier « Karamogo (essai) » → télécharge `karamogo.apk` → ouvre-le et autorise l'installation.
+
+## Installer et lancer (sur ordinateur)
 
 Il faut Flutter (version 3.24 ou plus récente) et un téléphone Android.
 

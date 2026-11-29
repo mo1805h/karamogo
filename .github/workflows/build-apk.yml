@@ -1,0 +1,57 @@
+# Builds the Android app in the cloud on every push to main, so no computer is
+# needed: the APK appears under "Releases" on the repository page, ready to
+# download on a phone.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate missing Android files (existing files are kept)
+        run: flutter create . --project-name karamogo --org com.karamogo --platforms android
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk karamogo.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Karamogo (essai) build ${{ github.run_number }}
+          body: |
+            APK d'essai généré automatiquement.
+            Sur le téléphone Android : télécharge karamogo.apk, ouvre-le, puis autorise l'installation.
+          files: karamogo.apk
+          prerelease: true
