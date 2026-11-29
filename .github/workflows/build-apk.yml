@@ -1,4 +1,4 @@
-# Builds the Android app in the cloud on every push to main, so no computer is
+# Builds the Android app and the web version in the cloud on every push to main, so no computer is
 # needed: the APK appears under "Releases" on the repository page, ready to
 # download on a phone.
 name: Build APK
@@ -29,7 +29,7 @@ jobs:
 
       - name: Generate missing Android files (existing files are kept)
         run: |
-          flutter create . --project-name karamogo --org com.karamogo --platforms android
+          flutter create . --project-name karamogo --org com.karamogo --platforms android,web
           rm -f test/widget_test.dart
 
       - name: Get packages
@@ -47,6 +47,11 @@ jobs:
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk karamogo.apk
 
+      - name: Build web version (for iPhone and computers)
+        run: |
+          flutter build web --release
+          cd build/web && zip -qr ../../karamogo-web.zip .
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -55,5 +60,7 @@ jobs:
           body: |
             APK d'essai généré automatiquement.
             Sur le téléphone Android : télécharge karamogo.apk, ouvre-le, puis autorise l'installation.
-          files: karamogo.apk
+          files: |
+            karamogo.apk
+            karamogo-web.zip
           prerelease: true
