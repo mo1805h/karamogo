@@ -1,5 +1,5 @@
-/// Data models shared by the app. Each model can be read from Supabase rows
-/// and written to / read from the local cache (JSON).
+// Data models shared by the app. Each model can be read from Supabase rows
+// and written to / read from the local cache (JSON).
 
 class Exercise {
   final String id;

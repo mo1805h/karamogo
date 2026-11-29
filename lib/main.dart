@@ -13,7 +13,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
-    anonKey: AppConfig.supabaseKey,
+    publishableKey: AppConfig.supabaseKey,
   );
   final repo = await Repository.load();
   runApp(KaramogoApp(repo: repo, voice: Voice()));
