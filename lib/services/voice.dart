@@ -15,6 +15,8 @@ class Voice {
   final FlutterTts _tts = FlutterTts();
   final AudioPlayer _player = AudioPlayer();
   Set<String> _clips = {};
+  Set<String> _mosClips = {};
+  Map<String, String> _mosText = {};
   int _turn = 0;
   Completer<void>? _interrupt;
 
@@ -24,6 +26,15 @@ class Voice {
       _clips = (jsonDecode(raw) as List).map((e) => e.toString()).toSet();
     } catch (_) {
       _clips = {};
+    }
+    try {
+      final raw = await rootBundle.loadString('assets/voice/index_mos.json');
+      _mosClips = (jsonDecode(raw) as List).map((e) => e.toString()).toSet();
+      final txt = await rootBundle.loadString('assets/voice/mos_text.json');
+      _mosText = (jsonDecode(txt) as Map).map((k, v) => MapEntry('$k', '$v'));
+    } catch (_) {
+      _mosClips = {};
+      _mosText = {};
     }
     try {
       await _tts.setLanguage('fr-FR');
@@ -62,12 +73,20 @@ class Voice {
   static String keyFor(String text) =>
       sha1.convert(utf8.encode(text)).toString().substring(0, 16);
 
-  Future<void> say({required String text, String? audioUrl}) =>
-      sayAll([text], audioUrl: audioUrl);
+  /// Mooré translation of a French sentence of the app, if there is one.
+  String? mooreText(String french) => _mosText[keyFor(french)];
+
+  /// True if a Mooré recording exists for this French sentence.
+  bool hasMoore(String french) => _mosClips.contains(keyFor(french));
+
+  Future<void> say({required String text, String? audioUrl, String lang = 'fr'}) =>
+      sayAll([text], audioUrl: audioUrl, lang: lang);
 
   /// Says the sentences one after the other. A new call cuts the previous one,
   /// so the teacher never talks over herself.
-  Future<void> sayAll(List<String> texts, {String? audioUrl}) async {
+  /// [texts] are always the French sentences: with [lang] 'mos', their Mooré
+  /// recordings are played when they exist.
+  Future<void> sayAll(List<String> texts, {String? audioUrl, String lang = 'fr'}) async {
     await stop();
     final turn = ++_turn;
     if (audioUrl != null && audioUrl.isNotEmpty) {
@@ -81,6 +100,15 @@ class Voice {
     for (final text in texts) {
       if (turn != _turn) return;
       final key = keyFor(text);
+      if (lang == 'mos' && _mosClips.contains(key)) {
+        try {
+          final finished = await _playAndWait(AssetSource('voice/mos/$key.mp3'));
+          if (!finished) return;
+          continue;
+        } catch (_) {
+          if (turn != _turn) return;
+        }
+      }
       if (_clips.contains(key)) {
         try {
           final finished = await _playAndWait(AssetSource('voice/fr/$key.mp3'));
@@ -137,12 +165,14 @@ class Spoken {
     String? textMos,
     String? audioFr,
     String? audioMos,
+    bool bundledMoore = false,
   }) {
     if (language == 'mos') {
       if (audioMos != null && audioMos.isNotEmpty) {
-        return Spoken(textMos ?? textFr, audioMos);
+        return Spoken(textFr, audioMos);
       }
-      return Spoken(textFr, audioFr, missingLocalAudio: true);
+      // textFr is kept: the voice looks up its bundled Mooré recording.
+      return Spoken(textFr, null, missingLocalAudio: !bundledMoore);
     }
     return Spoken(textFr, audioFr);
   }

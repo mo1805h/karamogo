@@ -107,7 +107,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     return Chunky(
       onTap: () {
         setState(() => _language = code);
-        AppScope.voiceOf(context).say(text: languageName(code));
+        AppScope.voiceOf(context).say(text: code == 'mos' ? Phrases.welcome : languageName(code), lang: code);
       },
       color: selected ? KColors.tint(KColors.indigo, 0.85) : Colors.white,
       border: selected ? KColors.indigo : null,

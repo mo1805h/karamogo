@@ -28,6 +28,13 @@ jobs:
           pip install -q "kokoro>=0.9.4" soundfile
           python tools/generate_voice.py
 
+      - name: Mooré version (machine translation + Mooré voice, to be reviewed)
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          pip install -q transformers sentencepiece
+          python tools/moore.py
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -75,6 +82,7 @@ jobs:
           files: |
             karamogo.apk
             karamogo-web.zip
+            moore_review.csv
           prerelease: true
 
       - name: Publish web version on GitHub Pages

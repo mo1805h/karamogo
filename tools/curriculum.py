@@ -1,5 +1,5 @@
 """Karamogo curriculum (V2). Run: python tools/curriculum.py
-Writes supabase/migrations/20261130000005_curriculum_v2.sql.
+Writes supabase/migrations/20261130000006_curriculum_v3.sql.
 
 Each exercise: (kind, prompt, options, answer, display). The answer must be
 one of the options. Content is written for children in Burkina Faso: local
@@ -14,8 +14,16 @@ L = []  # (subject, level, title, intro, emoji, [exercises])
 def ex(kind, prompt, options, answer, display=None):
     options = [str(o) for o in options]
     answer = str(answer)
-    assert answer in options, (prompt, options, answer)
-    assert len(set(options)) == len(options), (prompt, options)
+    if kind in ('build_word', 'build_sentence'):
+        # The child assembles the answer from tiles (letters or words).
+        pieces = list(answer) if kind == 'build_word' else answer.split(' ')
+        pool = list(options)
+        for p in pieces:
+            assert p in pool, (prompt, options, answer, p)
+            pool.remove(p)
+    else:
+        assert answer in options, (prompt, options, answer)
+        assert len(set(options)) == len(options), (prompt, options)
     return dict(kind=kind, prompt=prompt, options=options, answer=answer, display=display)
 
 
@@ -308,17 +316,201 @@ lesson('decouverte', 4, 'La sécurité',
     ex('question', 'Je me suis blessé. Qui dois-je prévenir ?', ['Un adulte de confiance', 'Personne', 'Mon chien', 'Je cache la blessure'], 'Un adulte de confiance', '🩹'),
 ])
 
+# ------------------------------------------------------------------ LIRE ET ÉCRIRE (V3)
+lesson('lecture', 3, 'Les lettres D et R',
+       "D comme dé et dodo : la langue tape derrière les dents. R comme riz : la gorge ronronne, rrr.", '🎲', [
+    ex('choose_letter', 'Touche la lettre D.', ['D', 'B', 'P', 'R'], 'D'),
+    ex('choose_letter', 'Touche la lettre R.', ['R', 'P', 'B', 'K'], 'R'),
+    ex('choose_letter', 'Par quelle lettre commence « dé » ?', ['D', 'B', 'T', 'R'], 'D', '🎲'),
+    ex('choose_letter', 'Par quelle lettre commence « riz » ?', ['L', 'R', 'S', 'D'], 'R', '🍚'),
+    ex('choose_letter', 'Par quelle lettre commence « radio » ?', ['R', 'D', 'A', 'P'], 'R', '📻'),
+    ex('choose_letter', 'Par quelle lettre commence « dent » ?', ['T', 'D', 'B', 'N'], 'D', '🦷'),
+])
+lesson('lecture', 3, 'Les lettres F et V',
+       "F comme feu : on souffle doucement, fff. V comme vélo : les lèvres vibrent, vvv.", '🚲', [
+    ex('choose_letter', 'Touche la lettre F.', ['F', 'E', 'T', 'V'], 'F'),
+    ex('choose_letter', 'Touche la lettre V.', ['W', 'V', 'U', 'Y'], 'V'),
+    ex('choose_letter', 'Par quelle lettre commence « feu » ?', ['F', 'V', 'P', 'S'], 'F', '🔥'),
+    ex('choose_letter', 'Par quelle lettre commence « vélo » ?', ['B', 'F', 'V', 'L'], 'V', '🚲'),
+    ex('choose_letter', 'Par quelle lettre commence « fleur » ?', ['F', 'L', 'V', 'P'], 'F', '🌸'),
+    ex('choose_letter', 'Par quelle lettre commence « vache » ?', ['V', 'F', 'W', 'C'], 'V', '🐄'),
+])
+lesson('lecture', 3, 'Les lettres C et G',
+       "C se dit k, comme cadeau et cochon. G se dit g, comme gâteau et guitare.", '🎁', [
+    ex('choose_letter', 'Touche la lettre C.', ['C', 'O', 'G', 'E'], 'C'),
+    ex('choose_letter', 'Touche la lettre G.', ['Q', 'C', 'G', 'J'], 'G'),
+    ex('choose_letter', 'Par quelle lettre commence « cadeau » ?', ['C', 'G', 'T', 'D'], 'C', '🎁'),
+    ex('choose_letter', 'Par quelle lettre commence « gâteau » ?', ['G', 'J', 'C', 'Q'], 'G', '🎂'),
+    ex('choose_letter', 'Par quelle lettre commence « cochon » ?', ['C', 'G', 'S', 'O'], 'C', '🐷'),
+    ex('choose_letter', 'Par quelle lettre commence « guitare » ?', ['G', 'T', 'C', 'J'], 'G', '🎸'),
+])
+lesson('lecture', 3, 'Les lettres J, Z et le son CH',
+       "J comme jus, Z comme zèbre. Et quand C et H se donnent la main, ils font CH, comme chat et cheval.", '🦓', [
+    ex('choose_letter', 'Touche la lettre J.', ['J', 'I', 'G', 'Z'], 'J'),
+    ex('choose_letter', 'Touche la lettre Z.', ['S', 'Z', 'N', 'X'], 'Z'),
+    ex('choose_letter', 'Par quelle lettre commence « jus » ?', ['G', 'J', 'Z', 'S'], 'J', '🧃'),
+    ex('choose_letter', 'Par quelle lettre commence « zèbre » ?', ['S', 'Z', 'J', 'X'], 'Z', '🦓'),
+    ex('choose_syllable', 'Par quel son commence « chat » ?', ['CH', 'S', 'J', 'C'], 'CH', '🐈'),
+    ex('choose_syllable', 'Par quel son commence « cheval » ?', ['CH', 'J', 'S', 'K'], 'CH', '🐎'),
+])
+lesson('lecture', 4, 'Les syllabes avec D, R, F, V',
+       "D et A font DA. R et I font RI. F et O font FO. V et É font VÉ. Lis-les à voix haute avec moi.", '🤝', [
+    ex('choose_syllable', 'Touche la syllabe DA.', ['DA', 'BA', 'TA', 'DO'], 'DA'),
+    ex('choose_syllable', 'Touche la syllabe RI.', ['RI', 'LI', 'RA', 'RU'], 'RI'),
+    ex('choose_syllable', 'Touche la syllabe FO.', ['VO', 'FO', 'FA', 'PO'], 'FO'),
+    ex('choose_syllable', 'Par quelle syllabe commence « radio » ?', ['RA', 'DA', 'LA', 'RI'], 'RA', '📻'),
+    ex('choose_syllable', 'Par quelle syllabe commence « vélo » ?', ['VÉ', 'FÉ', 'VO', 'BÉ'], 'VÉ', '🚲'),
+    ex('choose_syllable', 'Par quelle syllabe commence « dodo » ?', ['DO', 'TO', 'DA', 'BO'], 'DO', '😴'),
+])
+lesson('lecture', 4, 'Les sons OU, ON et AN',
+       "Certaines lettres font équipe. O et U font OU, comme poule. O et N font ON, comme ballon. A et N font AN, comme maman.", '🐔', [
+    ex('choose_syllable', 'Touche le son OU.', ['OU', 'ON', 'AN', 'UO'], 'OU'),
+    ex('choose_syllable', 'Touche le son ON.', ['AN', 'ON', 'NO', 'OU'], 'ON'),
+    ex('choose_syllable', 'Touche le son AN.', ['AN', 'NA', 'ON', 'OU'], 'AN'),
+    ex('choose_syllable', 'Quel son entends-tu dans « poule » ?', ['OU', 'ON', 'AN', 'O'], 'OU', '🐔'),
+    ex('choose_syllable', 'Quel son entends-tu à la fin de « ballon » ?', ['ON', 'AN', 'OU', 'O'], 'ON', '⚽'),
+    ex('choose_syllable', 'Quel son entends-tu à la fin de « maman » ?', ['AN', 'ON', 'OU', 'A'], 'AN', '👩🏾'),
+])
+lesson('lecture', 4, 'Les sons OI, É et È',
+       "O et I font OI, comme oiseau et étoile. É avec un accent qui monte se dit é, comme bébé. È avec un accent qui descend se dit è, comme chèvre.", '⭐', [
+    ex('choose_syllable', 'Touche le son OI.', ['OI', 'IO', 'OU', 'ON'], 'OI'),
+    ex('choose_letter', 'Touche la lettre É, avec l\'accent qui monte.', ['É', 'È', 'E', 'A'], 'É'),
+    ex('choose_letter', 'Touche la lettre È, avec l\'accent qui descend.', ['É', 'È', 'E', 'A'], 'È'),
+    ex('choose_syllable', 'Quel son entends-tu dans « oiseau » ?', ['OI', 'OU', 'ON', 'O'], 'OI', '🐦'),
+    ex('choose_syllable', 'Quel son entends-tu dans « étoile » ?', ['OI', 'OU', 'AN', 'ON'], 'OI', '⭐'),
+    ex('choose_letter', 'Quelle lettre entends-tu à la fin de « bébé » ?', ['É', 'A', 'I', 'O'], 'É', '👶'),
+])
+lesson('lecture', 5, 'J\'écris des syllabes',
+       "Maintenant, c'est toi qui écris ! Touche les lettres dans le bon ordre pour écrire la syllabe. Si tu te trompes, touche une lettre pour l'enlever.", '✏️', [
+    ex('build_word', 'Écris la syllabe MA.', ['A', 'M', 'O', 'B'], 'MA'),
+    ex('build_word', 'Écris la syllabe BO.', ['O', 'B', 'P', 'A'], 'BO'),
+    ex('build_word', 'Écris la syllabe LI.', ['I', 'L', 'T', 'E'], 'LI'),
+    ex('build_word', 'Écris la syllabe TO.', ['T', 'O', 'D', 'A'], 'TO'),
+    ex('build_word', 'Écris la syllabe RA.', ['A', 'R', 'L', 'I'], 'RA'),
+    ex('build_word', 'Écris la syllabe PU.', ['U', 'P', 'B', 'O'], 'PU'),
+])
+lesson('lecture', 5, 'J\'écris mes premiers mots',
+       "Écoute le mot, regarde l'image, puis écris-le lettre par lettre. Dis chaque son tout bas en l'écrivant.", '✍️', [
+    ex('build_word', 'Écris le mot « moto ».', ['o', 't', 'm', 'o', 'a', 'l'], 'moto', '🏍️'),
+    ex('build_word', 'Écris le mot « lune ».', ['n', 'l', 'e', 'u', 'a', 'i'], 'lune', '🌙'),
+    ex('build_word', 'Écris le mot « ami ».', ['i', 'm', 'a', 'o', 'u'], 'ami', '🤝'),
+    ex('build_word', 'Écris le mot « papa ».', ['a', 'p', 'm', 'p', 'a', 'o'], 'papa', '👨🏾'),
+    ex('build_word', 'Écris le mot « vélo ».', ['l', 'v', 'o', 'é', 'a', 'e'], 'vélo', '🚲'),
+    ex('build_word', 'Écris le mot « radio ».', ['d', 'r', 'o', 'a', 'i', 'e'], 'radio', '📻'),
+])
+lesson('lecture', 6, 'J\'écris les mots du marché',
+       "Au marché, il faut savoir écrire sa liste de courses. Écris chaque mot en touchant les lettres dans l'ordre.", '📝', [
+    ex('build_word', 'Écris le mot « riz ».', ['z', 'r', 'i', 's', 'a'], 'riz', '🍚'),
+    ex('build_word', 'Écris le mot « sel ».', ['e', 'l', 's', 'c', 'a'], 'sel', '🧂'),
+    ex('build_word', 'Écris le mot « lait ».', ['i', 'a', 'l', 't', 'e', 's'], 'lait', '🥛'),
+    ex('build_word', 'Écris le mot « pain ».', ['n', 'p', 'i', 'a', 'e', 'm'], 'pain', '🍞'),
+    ex('build_word', 'Écris le mot « mangue ».', ['g', 'a', 'm', 'e', 'n', 'u', 'o'], 'mangue', '🥭'),
+    ex('build_word', 'Écris le mot « tomate ».', ['m', 't', 'o', 'e', 'a', 't', 'u'], 'tomate', '🍅'),
+])
+lesson('lecture', 6, 'Les petits mots',
+       "Certains petits mots reviennent tout le temps dans les livres : le, la, les, un, une, et. Si tu les reconnais tout de suite, tu liras plus vite.", '🔍', [
+    ex('choose_word', 'Touche le mot « le ».', ['le', 'la', 'les', 'lu'], 'le'),
+    ex('choose_word', 'Touche le mot « une ».', ['un', 'une', 'uni', 'nue'], 'une'),
+    ex('choose_word', 'Touche le mot « les ».', ['le', 'les', 'la', 'leur'], 'les'),
+    ex('choose_word', 'Touche le mot « la ».', ['al', 'la', 'le', 'lu'], 'la'),
+    ex('choose_word', 'Quel mot complète la phrase ?', ['Le', 'La', 'Les', 'Une'], 'Le', '___ chat dort.'),
+    ex('choose_word', 'Quel mot complète la phrase ?', ['un', 'une', 'les', 'le'], 'une', 'Awa mange ___ mangue.'),
+])
+lesson('lecture', 7, 'Je remets la phrase en ordre',
+       "Une phrase commence par une majuscule et finit par un point. Remets les mots dans le bon ordre pour écrire la phrase.", '🧩', [
+    ex('build_sentence', 'Remets les mots dans l\'ordre.', ['mange', 'Awa', 'mangue.', 'une'], 'Awa mange une mangue.', '🥭'),
+    ex('build_sentence', 'Remets les mots dans l\'ordre.', ['dort.', 'bébé', 'Le'], 'Le bébé dort.', '😴'),
+    ex('build_sentence', 'Remets les mots dans l\'ordre.', ['à', 'Papa', 'moto.', 'va'], 'Papa va à moto.', '🏍️'),
+    ex('build_sentence', 'Remets les mots dans l\'ordre.', ['pleut.', 'Il'], 'Il pleut.', '🌧️'),
+    ex('build_sentence', 'Remets les mots dans l\'ordre.', ['joue', 'Ali', 'ballon.', 'au'], 'Ali joue au ballon.', '⚽'),
+    ex('build_sentence', 'Remets les mots dans l\'ordre.', ['boit', 'La', 'chèvre', 'de', 'l\'eau.'], 'La chèvre boit de l\'eau.', '🐐'),
+])
+lesson('lecture', 7, 'J\'écris une phrase',
+       "Tu sais maintenant écrire des phrases entières ! Regarde l'image et construis la phrase, mot après mot.", '🖊️', [
+    ex('build_sentence', 'Écris la phrase : Salif va à l\'école.', ['va', 'Salif', 'l\'école.', 'à'], 'Salif va à l\'école.', '🏫'),
+    ex('build_sentence', 'Écris la phrase : Je lave mes mains.', ['mains.', 'lave', 'Je', 'mes'], 'Je lave mes mains.', '🧼'),
+    ex('build_sentence', 'Écris la phrase : Maman prépare le tô.', ['prépare', 'tô.', 'Maman', 'le'], 'Maman prépare le tô.', '🍲'),
+    ex('build_sentence', 'Écris la phrase : Nous plantons un arbre.', ['plantons', 'arbre.', 'Nous', 'un'], 'Nous plantons un arbre.', '🌳'),
+    ex('build_sentence', 'Écris la phrase : Je bois de l\'eau propre.', ['bois', 'propre.', 'Je', 'l\'eau', 'de'], 'Je bois de l\'eau propre.', '💧'),
+    ex('build_sentence', 'Écris la phrase : La poule a cinq poussins.', ['a', 'poussins.', 'La', 'cinq', 'poule'], 'La poule a cinq poussins.', '🐔'),
+])
+lesson('lecture', 7, 'Awa au marché',
+       "Voici une deuxième histoire, celle d'Awa. Lis chaque phrase attentivement, puis réponds à la question.", '🧺', [
+    ex('read_sentence', 'Avec qui Awa va-t-elle au marché ?', ['Avec sa maman', 'Avec son papa', 'Avec Ali', 'Toute seule'], 'Avec sa maman', 'Awa va au marché avec sa maman.'),
+    ex('read_sentence', 'Qu\'achètent-elles ?', ['Des tomates et des oignons', 'Du pain', 'Des bonbons', 'Une chèvre'], 'Des tomates et des oignons', 'Elles achètent des tomates et des oignons.'),
+    ex('read_sentence', 'Combien coûtent les tomates ?', ['200 francs', '100 francs', '500 francs', '25 francs'], '200 francs', 'Les tomates coûtent deux cents francs.'),
+    ex('read_sentence', 'Où Awa porte-t-elle le panier ?', ['Sur sa tête', 'Dans ses mains', 'Sur son dos', 'Sur le vélo'], 'Sur sa tête', 'Awa porte le panier sur sa tête.'),
+    ex('read_sentence', 'Que se passe-t-il sur le chemin ?', ['Il pleut', 'Il fait nuit', 'Il fait froid', 'Rien'], 'Il pleut', 'Sur le chemin, il commence à pleuvoir.'),
+    ex('read_sentence', 'Où rentrent-elles ?', ['À la maison', 'Au marché', 'À l\'école', 'Au champ'], 'À la maison', 'Awa et sa maman rentrent vite à la maison.'),
+])
+lesson('calcul', 4, 'Compter de 10 en 10',
+       "Dix, vingt, trente, quarante, cinquante... Compter de dix en dix, c'est comme compter des paquets de dix mangues.", '📦', [
+    ex('choose_number', 'Quel nombre vient ensuite ?', [31, 40, 35, 50], 40, '10, 20, 30, ?'),
+    ex('choose_number', 'Quel nombre vient ensuite ?', [40, 31, 50, 25], 40, '20, 30, ?'),
+    ex('choose_number', 'Combien de paquets de dix dans trente ?', [3, 30, 1, 10], 3, '📦📦📦'),
+    ex('choose_number', 'Touche le nombre cinquante.', [15, 50, 5, 55], 50),
+    ex('choose_number', 'Combien font 40 + 10 ?', [50, 41, 14, 60], 50, '40 + 10 = ?'),
+    ex('choose_number', 'Combien font 100 - 10 ?', [90, 99, 80, 10], 90, '100 - 10 = ?'),
+])
+lesson('calcul', 4, 'Les doubles et les moitiés',
+       "Le double, c'est deux fois le même nombre : le double de trois, c'est six. La moitié, c'est partager en deux parts égales : la moitié de six, c'est trois.", '✌️', [
+    ex('choose_number', 'Quel est le double de 2 ?', [3, 4, 22, 6], 4, '2 + 2 = ?'),
+    ex('choose_number', 'Quel est le double de 5 ?', [10, 7, 55, 15], 10, '5 + 5 = ?'),
+    ex('choose_number', 'Quel est le double de 4 ?', [6, 8, 44, 9], 8, '🥭🥭🥭🥭  +  🥭🥭🥭🥭'),
+    ex('word_problem', 'Awa partage 6 mangues avec Ali, en parts égales. Combien chacun en a-t-il ?', [2, 3, 4, 6], 3, '🥭🥭🥭🥭🥭🥭'),
+    ex('choose_number', 'Quelle est la moitié de 10 ?', [2, 5, 20, 10], 5),
+    ex('choose_number', 'Quelle est la moitié de 8 ?', [4, 16, 2, 6], 4),
+])
+
+ORDER = {
+    'lecture': [
+        'Les voyelles A, E, I', 'Les voyelles O et U', 'Les lettres M et N', 'Les lettres B et P',
+        'Les lettres L, T et S', 'Les lettres D et R', 'Les lettres F et V', 'Les lettres C et G',
+        'Les lettres J, Z et le son CH', 'Les syllabes avec M et B', 'Les syllabes avec L, T, S, P',
+        'Les syllabes avec D, R, F, V', 'Les sons OU, ON et AN', 'Les sons OI, É et È',
+        'J\'écris des syllabes', 'Je lis mes premiers mots', 'J\'écris mes premiers mots',
+        'Les mots du marché', 'Les animaux de la cour', 'J\'écris les mots du marché', 'Les petits mots',
+        'Je lis une phrase', 'Je remets la phrase en ordre', 'Une petite histoire', 'J\'écris une phrase',
+        'Awa au marché',
+    ],
+    'calcul': [
+        'Compter jusqu\'à 5', 'Compter jusqu\'à 10', 'Plus grand, plus petit', 'Additionner avec des objets',
+        'Additions jusqu\'à 10', 'Enlever et soustraire', 'Les nombres jusqu\'à 20', 'Additions jusqu\'à 20',
+        'Compter de 10 en 10', 'Les doubles et les moitiés', 'L\'argent : les pièces de FCFA',
+        'Au marché avec maman', 'Les formes',
+    ],
+}
+
+
+def _sort_key(item):
+    subj, title = item[0], item[2]
+    order = ORDER.get(subj)
+    if order is None:
+        return (subj, 0)
+    assert title in order, title
+    return (subj, order.index(title))
+
+
+L.sort(key=_sort_key)
+# Levels follow the new order: 2 lessons per level for lecture/calcul.
+for idx, subj in enumerate(['lecture', 'calcul']):
+    items = [i for i, x in enumerate(L) if x[0] == subj]
+    for n, i in enumerate(items):
+        s_, _lvl, t_, in_, em_, ex_ = L[i]
+        L[i] = (s_, n // 3 + 1, t_, in_, em_, ex_)
+assert all(sum(1 for x in L if x[0] == k) == len(v) for k, v in ORDER.items())
+
 
 def q(s):
     return 'null' if s is None else "'" + s.replace("'", "''") + "'"
 
 
 order = {}
-out = ["-- Karamogo curriculum V2: 3 subjects, generated by tools/curriculum.py",
+out = ["-- Karamogo curriculum V3: reading and writing path, 3 subjects, generated by tools/curriculum.py",
        "alter table public.lessons drop constraint if exists lessons_subject_check;",
        "alter table public.lessons add constraint lessons_subject_check check (subject in ('lecture','calcul','decouverte'));",
        "alter table public.exercises drop constraint if exists exercises_kind_check;",
-       "alter table public.exercises add constraint exercises_kind_check check (kind in ('choose_letter','choose_syllable','choose_number','count_objects','choose_word','picture_word','compare_numbers','read_sentence','word_problem','money','shape','question'));",
+       "alter table public.exercises add constraint exercises_kind_check check (kind in ('choose_letter','choose_syllable','choose_number','count_objects','choose_word','picture_word','compare_numbers','read_sentence','word_problem','money','shape','question','build_word','build_sentence'));",
        "delete from public.lessons;", ""]
 count = 0
 for subj, lvl, title, intro, emoji, exs in L:
@@ -334,6 +526,6 @@ for subj, lvl, title, intro, emoji, exs in L:
                + ",\n".join(rows) + ";\n")
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-path = os.path.join(root, 'supabase', 'migrations', '20261130000005_curriculum_v2.sql')
+path = os.path.join(root, 'supabase', 'migrations', '20261130000006_curriculum_v3.sql')
 open(path, 'w', encoding='utf-8').write("\n".join(out))
 print(len(L), 'lessons,', count, 'exercises ->', path, {k: v for k, v in order.items()})

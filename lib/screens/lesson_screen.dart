@@ -38,6 +38,7 @@ class _LessonScreenState extends State<LessonScreen> {
   final Set<String> _firstTryRight = {};
   final Set<String> _requeued = {};
   String? _chosen;
+  final List<int> _picked = []; // tiles chosen in a writing exercise
   bool? _lastCorrect;
   String _praise = '';
   int _stars = 0;
@@ -74,6 +75,7 @@ class _LessonScreenState extends State<LessonScreen> {
         textMos: widget.lesson.introMos,
         audioFr: widget.lesson.audioIntroFr,
         audioMos: widget.lesson.audioIntroMos,
+        bundledMoore: _voice.hasMoore(Phrases.lessonIntro(widget.lesson.titleFr, widget.lesson.introFr)),
       );
 
   Spoken _promptSpoken(Exercise e) => Spoken.pick(
@@ -82,16 +84,17 @@ class _LessonScreenState extends State<LessonScreen> {
         textMos: e.promptMos,
         audioFr: e.audioPromptFr,
         audioMos: e.audioPromptMos,
+        bundledMoore: _voice.hasMoore(e.promptFr),
       );
 
   void _speakIntro() {
     final s = _introSpoken();
-    _voice.say(text: s.text, audioUrl: s.audioUrl);
+    _voice.say(text: s.text, audioUrl: s.audioUrl, lang: _language);
   }
 
   void _speakPrompt() {
     final s = _promptSpoken(_current);
-    _voice.say(text: s.text, audioUrl: s.audioUrl);
+    _voice.say(text: s.text, audioUrl: s.audioUrl, lang: _language);
   }
 
   void _begin() {
@@ -122,11 +125,11 @@ class _LessonScreenState extends State<LessonScreen> {
 
     if (correct) {
       HapticFeedback.lightImpact();
-      _voice.say(text: _praise);
+      _voice.say(text: _praise, lang: _language);
       _timer = Timer(const Duration(milliseconds: 1500), _next);
     } else {
       HapticFeedback.mediumImpact();
-      _voice.say(text: Phrases.wrongAnswer(e.answer));
+      _voice.say(text: Phrases.wrongAnswer(e.answer), lang: _language);
     }
   }
 
@@ -141,6 +144,7 @@ class _LessonScreenState extends State<LessonScreen> {
       _pos++;
       _chosen = null;
       _lastCorrect = null;
+      _picked.clear();
     });
     _speakPrompt();
   }
@@ -155,7 +159,7 @@ class _LessonScreenState extends State<LessonScreen> {
       _stage = _Stage.done;
       _stars = stars;
     });
-    _voice.say(text: _doneMessage(stars));
+    _voice.say(text: _doneMessage(stars), lang: _language);
   }
 
   String _doneMessage(int stars) => switch (stars) {
@@ -175,6 +179,7 @@ class _LessonScreenState extends State<LessonScreen> {
       _requeued.clear();
       _chosen = null;
       _lastCorrect = null;
+      _picked.clear();
     });
     _speakIntro();
   }
@@ -246,7 +251,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   children: [
                     ListenButton(onPressed: _speakIntro, size: 52),
                     const SizedBox(width: 14),
-                    Expanded(child: Text(widget.lesson.introFr, style: t.bodyLarge)),
+                    Expanded(child: _bilingual(widget.lesson.introFr, t.bodyLarge)),
                   ],
                 ),
               ),
@@ -307,7 +312,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 children: [
                   ListenButton(onPressed: _speakPrompt, size: 52, color: _subject.color),
                   const SizedBox(width: 14),
-                  Expanded(child: Text(e.promptFr, style: t.titleLarge)),
+                  Expanded(child: _bilingual(e.promptFr, t.titleLarge)),
                 ],
               ),
               if (spoken.missingLocalAudio) ...[
@@ -319,7 +324,9 @@ class _LessonScreenState extends State<LessonScreen> {
                 _displayCard(e),
                 const SizedBox(height: 18),
               ],
-              if (longOptions)
+              if (_isBuild(e))
+                _builder(e)
+              else if (longOptions)
                 ...e.options.map((o) => Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: _option(o, e.answer, long: true),
@@ -338,6 +345,114 @@ class _LessonScreenState extends State<LessonScreen> {
           ),
         ),
         _feedbackPanel(e),
+      ],
+    );
+  }
+
+  /// Shows the Mooré translation first when the child learns in Mooré,
+  /// with the French sentence underneath.
+  Widget _bilingual(String french, TextStyle? style, {TextAlign align = TextAlign.start}) {
+    final mos = _language == 'mos' ? _voice.mooreText(french) : null;
+    if (mos == null) return Text(french, style: style, textAlign: align);
+    return Column(
+      crossAxisAlignment: align == TextAlign.center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        Text(mos, style: style, textAlign: align),
+        const SizedBox(height: 4),
+        Text(french,
+            textAlign: align,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: KColors.muted)),
+      ],
+    );
+  }
+
+  bool _isBuild(Exercise e) => e.kind == 'build_word' || e.kind == 'build_sentence';
+
+  int _pieces(Exercise e) =>
+      e.kind == 'build_word' ? e.answer.runes.length : e.answer.split(' ').length;
+
+  String _assembled(Exercise e) =>
+      _picked.map((i) => e.options[i]).join(e.kind == 'build_word' ? '' : ' ');
+
+  /// Writing exercise: the child taps letters (or words) in order to write
+  /// the answer. Tapping a placed tile sends it back.
+  Widget _builder(Exercise e) {
+    final word = e.kind == 'build_word';
+    final full = _picked.length == _pieces(e);
+    final locked = _lastCorrect != null;
+    final lineColor = !locked
+        ? KColors.line
+        : (_lastCorrect == true ? KColors.leaf : KColors.red);
+
+    Widget tile(String text, {VoidCallback? onTap, bool ghost = false, Color? face}) {
+      final t = Text(text,
+          style: TextStyle(
+              fontSize: word ? 30 : 20,
+              fontWeight: FontWeight.w900,
+              color: ghost ? Colors.transparent : KColors.ink));
+      return Chunky(
+        onTap: ghost || locked ? null : onTap,
+        color: ghost ? KColors.sand : (face ?? Colors.white),
+        edge: ghost ? KColors.sand : null,
+        border: ghost ? KColors.sand : null,
+        radius: 14,
+        depth: ghost ? 0 : 4,
+        padding: EdgeInsets.symmetric(horizontal: word ? 16 : 14, vertical: word ? 8 : 10),
+        child: t,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          constraints: const BoxConstraints(minHeight: 84),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: lineColor, width: 2),
+          ),
+          child: _picked.isEmpty
+              ? Center(
+                  child: Text(word ? 'Touche les lettres dans l\'ordre' : 'Touche les mots dans l\'ordre',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: KColors.muted)),
+                )
+              : Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: word ? 6 : 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var k = 0; k < _picked.length; k++)
+                      tile(e.options[_picked[k]],
+                          face: KColors.tint(_subject.color, 0.85),
+                          onTap: () => setState(() => _picked.removeAt(k))),
+                  ],
+                ),
+        ),
+        const SizedBox(height: 22),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (var i = 0; i < e.options.length; i++)
+              tile(e.options[i],
+                  ghost: _picked.contains(i),
+                  onTap: () {
+                    if (_picked.length >= _pieces(e)) return;
+                    setState(() => _picked.add(i));
+                  }),
+          ],
+        ),
+        const SizedBox(height: 22),
+        if (!locked)
+          Opacity(
+            opacity: full ? 1 : 0.45,
+            child: _bigButton('Vérifier', _subject.color, () {
+              if (full) _answer(_assembled(e));
+            }),
+          ),
       ],
     );
   }
@@ -474,7 +589,7 @@ class _LessonScreenState extends State<LessonScreen> {
             const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Text(_doneMessage(_stars), textAlign: TextAlign.center, style: t.headlineSmall),
+              child: _bilingual(_doneMessage(_stars), t.headlineSmall, align: TextAlign.center),
             ),
             const SizedBox(height: 22),
             Padding(

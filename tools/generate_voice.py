@@ -21,7 +21,6 @@ import urllib.request
 
 import numpy as np
 import soundfile as sf
-from kokoro import KPipeline
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "voice", "fr")
@@ -74,15 +73,21 @@ def spoken_form(text: str) -> str:
     return text
 
 
-def main() -> None:
-    os.makedirs(OUT, exist_ok=True)
+def all_sentences() -> list[str]:
     phrases = fixed_phrases()
     try:
         phrases += lesson_phrases(supabase_lessons())
     except Exception as e:  # keep the build going with the fixed phrases
         print(f"warning: could not read lessons from Supabase: {e}", file=sys.stderr)
-    unique = list(dict.fromkeys(p for p in phrases if p.strip()))
+    return list(dict.fromkeys(p for p in phrases if p.strip()))
+
+
+def main() -> None:
+    os.makedirs(OUT, exist_ok=True)
+    unique = all_sentences()
     print(f"{len(unique)} sentences to record")
+
+    from kokoro import KPipeline
 
     pipeline = KPipeline(lang_code="f")
     keys = []

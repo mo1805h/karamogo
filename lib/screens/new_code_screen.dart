@@ -20,7 +20,7 @@ class _NewCodeScreenState extends State<NewCodeScreen> {
         Phrases.yourCodeIs,
         ...Phrases.spokenCode(widget.code),
         Phrases.keepCode,
-      ]);
+      ], lang: AppScope.read(context).session?.language ?? 'fr');
 
   @override
   void initState() {

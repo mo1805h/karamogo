@@ -25,6 +25,7 @@ flutter:
   assets:
     - assets/voice/
     - assets/voice/fr/
+    - assets/voice/mos/
   fonts:
     - family: Nunito
       fonts:
