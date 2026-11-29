@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Karamogo's palette: warm earth tones from the Sahel (terracotta, saffron,
 /// leaf green) on a cream background, with a deep ink for text.
@@ -37,8 +36,9 @@ ThemeData buildTheme() {
       surface: KColors.cream,
     ),
     scaffoldBackgroundColor: KColors.cream,
+    fontFamily: 'Nunito',
   );
-  final text = GoogleFonts.nunitoTextTheme(base.textTheme).apply(
+  final text = base.textTheme.apply(
     bodyColor: KColors.ink,
     displayColor: KColors.ink,
   );
@@ -58,13 +58,13 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: GoogleFonts.nunito(
+      titleTextStyle: TextStyle(fontFamily: 'Nunito', 
           fontSize: 20, fontWeight: FontWeight.w900, color: KColors.ink),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(58),
-        textStyle: GoogleFonts.nunito(fontSize: 19, fontWeight: FontWeight.w900),
+        textStyle: TextStyle(fontFamily: 'Nunito', fontSize: 19, fontWeight: FontWeight.w900),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
     ),
@@ -73,13 +73,13 @@ ThemeData buildTheme() {
         minimumSize: const Size.fromHeight(56),
         foregroundColor: KColors.ink,
         side: const BorderSide(color: KColors.line, width: 2),
-        textStyle: GoogleFonts.nunito(fontSize: 18, fontWeight: FontWeight.w800),
+        textStyle: TextStyle(fontFamily: 'Nunito', fontSize: 18, fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: KColors.ink,
-      contentTextStyle: GoogleFonts.nunito(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+      contentTextStyle: TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
