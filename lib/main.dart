@@ -16,7 +16,9 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseKey,
   );
   final repo = await Repository.load();
-  runApp(KaramogoApp(repo: repo, voice: Voice()));
+  final voice = Voice();
+  await voice.init();
+  runApp(KaramogoApp(repo: repo, voice: voice));
 
   // Refresh in the background; the app already works from the local cache.
   repo.refreshLessons();

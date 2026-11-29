@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../services/phrases.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -15,10 +16,11 @@ class NewCodeScreen extends StatefulWidget {
 }
 
 class _NewCodeScreenState extends State<NewCodeScreen> {
-  String get _spokenCode => widget.code.split('').join(', ');
-
-  void _speak() => AppScope.voiceOf(context)
-      .say(text: 'Ton code est : $_spokenCode. Retiens-le bien, ou demande à un adulte de l\'écrire.');
+  void _speak() => AppScope.voiceOf(context).sayAll([
+        Phrases.yourCodeIs,
+        ...Phrases.spokenCode(widget.code),
+        Phrases.keepCode,
+      ]);
 
   @override
   void initState() {

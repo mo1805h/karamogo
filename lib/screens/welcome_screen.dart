@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../services/phrases.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'code_screen.dart';
@@ -21,8 +22,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppScope.voiceOf(context).say(
-          text: 'Bonjour ! Je suis Karamogo, ton professeur. Choisis ta langue.');
+      AppScope.voiceOf(context).say(text: Phrases.welcome);
     });
   }
 

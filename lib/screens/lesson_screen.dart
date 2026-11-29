@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../models.dart';
+import '../services/phrases.dart';
 import '../services/voice.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -26,7 +27,6 @@ class LessonScreen extends StatefulWidget {
 }
 
 class _LessonScreenState extends State<LessonScreen> {
-  static const _praise = ['Bravo !', 'Très bien !', 'Super !', 'Excellent !', 'Bien joué !'];
   final _random = Random();
 
   _Stage _stage = _Stage.intro;
@@ -66,7 +66,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   Spoken _introSpoken() => Spoken.pick(
         language: _language,
-        textFr: '${widget.lesson.titleFr}. ${widget.lesson.introFr}',
+        textFr: Phrases.lessonIntro(widget.lesson.titleFr, widget.lesson.introFr),
         textMos: widget.lesson.introMos,
         audioFr: widget.lesson.audioIntroFr,
         audioMos: widget.lesson.audioIntroMos,
@@ -116,10 +116,10 @@ class _LessonScreenState extends State<LessonScreen> {
     });
 
     if (correct) {
-      _voice.say(text: _praise[_random.nextInt(_praise.length)]);
+      _voice.say(text: Phrases.praise[_random.nextInt(Phrases.praise.length)]);
       _timer = Timer(const Duration(milliseconds: 1400), _next);
     } else {
-      _voice.say(text: 'Ce n\'est pas ça. La bonne réponse est : ${e.answer}.');
+      _voice.say(text: Phrases.wrongAnswer(e.answer));
     }
   }
 
@@ -152,10 +152,10 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   String _doneMessage(int stars) => switch (stars) {
-        3 => 'Magnifique ! Trois étoiles ! Tu es un champion.',
-        2 => 'Très bien ! Deux étoiles. Continue comme ça !',
-        1 => 'Bien ! Une étoile. Tu peux recommencer pour en gagner plus.',
-        _ => 'Ce n\'est pas grave, on apprend en essayant. Recommence la leçon !',
+        3 => Phrases.done3,
+        2 => Phrases.done2,
+        1 => Phrases.done1,
+        _ => Phrases.done0,
       };
 
   void _restart() {

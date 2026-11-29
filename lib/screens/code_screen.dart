@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../services/phrases.dart';
 import '../theme.dart';
 
 /// Big number pad to type an existing 4-digit code.
@@ -20,7 +21,7 @@ class _CodeScreenState extends State<CodeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
-        (_) => AppScope.voiceOf(context).say(text: 'Tape ton code à quatre chiffres.'));
+        (_) => AppScope.voiceOf(context).say(text: Phrases.typeCode));
   }
 
   void _tap(String d) {
@@ -50,9 +51,9 @@ class _CodeScreenState extends State<CodeScreen> {
           _error = 'Ce code n\'existe pas. Vérifie et réessaie.';
           _code = '';
         });
-        voice.say(text: 'Ce code n\'existe pas. Réessaie.');
+        voice.say(text: Phrases.unknownCode);
       } else {
-        voice.say(text: 'Bon retour !');
+        voice.say(text: Phrases.welcomeBack);
         nav.popUntil((r) => r.isFirst);
         return;
       }

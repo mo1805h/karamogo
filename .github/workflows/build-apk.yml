@@ -1,6 +1,7 @@
-# Builds the Android app and the web version in the cloud on every push to main, so no computer is
-# needed: the APK appears under "Releases" on the repository page, ready to
-# download on a phone.
+# Builds the Android app and the web version in the cloud on every push to
+# main, so no computer is needed:
+# - the APK appears under "Releases" on the repository page,
+# - the web version (for iPhone) is published on GitHub Pages.
 name: Build APK
 
 on:
@@ -17,6 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Record the teacher's voice (natural French voice)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+          pip install -q "kokoro>=0.9.4" soundfile
+          python tools/generate_voice.py
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -27,7 +38,7 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate missing Android files (existing files are kept)
+      - name: Generate missing Android and web files (existing files are kept)
         run: |
           flutter create . --project-name karamogo --org com.karamogo --platforms android,web
           rm -f test/widget_test.dart
@@ -42,14 +53,14 @@ jobs:
         run: flutter test
 
       - name: Build APK
-        run: flutter build apk --release
-
-      - name: Rename APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk karamogo.apk
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk karamogo.apk
 
       - name: Build web version (for iPhone and computers)
         run: |
-          flutter build web --release
+          flutter build web --release --base-href /karamogo/
+          touch build/web/.nojekyll
           cd build/web && zip -qr ../../karamogo-web.zip .
 
       - name: Publish release
@@ -60,7 +71,16 @@ jobs:
           body: |
             APK d'essai généré automatiquement.
             Sur le téléphone Android : télécharge karamogo.apk, ouvre-le, puis autorise l'installation.
+            Version web (iPhone) : https://mo1805h.github.io/karamogo/
           files: |
             karamogo.apk
             karamogo-web.zip
           prerelease: true
+
+      - name: Publish web version on GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
+          publish_branch: gh-pages
+          force_orphan: true
