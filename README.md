@@ -8,10 +8,11 @@ Projet open source sous licence [Apache 2.0](LICENSE).
 ## Ce que fait la V1 (version d'essai)
 
 - L'enfant choisit sa langue (français ou mooré) et reçoit un **code à 4 chiffres**. Aucun nom n'est demandé.
-- **11 leçons** pour commencer (55 exercices) :
-  - **Lire** : voyelles, lettres M et B, syllabes, premiers mots
-  - **Compter** : jusqu'à 5, jusqu'à 10, reconnaître les nombres, additions et soustractions jusqu'à 10
-- Le professeur **parle** : l'appli lit chaque consigne à voix haute, avec la voix française du téléphone (gratuite et hors ligne) ou avec un enregistrement en mooré quand il existe.
+- **31 leçons, 186 exercices**, sur trois matières (programme dans `tools/curriculum.py`) :
+  - **Lire** : voyelles, consonnes, syllabes, mots du marché et des animaux, phrases et une petite histoire
+  - **Compter** : jusqu'à 20, plus grand / plus petit, additions et soustractions, pièces en FCFA, problèmes du marché, formes
+  - **Découvrir** : lavage des mains, eau propre, bien manger, le corps, les animaux, la nature, les saisons, la sécurité
+- Le professeur **parle** : chaque phrase est enregistrée à l'avance avec une voix française naturelle (Kokoro, open source, `tools/generate_voice.py`), ou avec un enregistrement en mooré quand il existe.
 - L'enfant répond en touchant de grands boutons. En cas d'erreur, la bonne réponse s'affiche et l'exercice revient une fois à la fin de la leçon.
 - De 0 à 3 étoiles par leçon. Une leçon s'ouvre quand la précédente a au moins une étoile.
 - **Hors ligne** : les leçons sont gardées sur le téléphone, et les résultats sont envoyés à Supabase dès que le réseau revient.

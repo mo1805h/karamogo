@@ -101,6 +101,23 @@ class Repository extends ChangeNotifier {
     return null;
   }
 
+  int get totalStars => progress.values.fold(0, (sum, p) => sum + p.stars);
+
+  int completedIn(String subject) =>
+      lessonsFor(subject).where((l) => (progress[l.id]?.stars ?? 0) >= 1).length;
+
+  int get completedCount =>
+      lessons.where((l) => (progress[l.id]?.stars ?? 0) >= 1).length;
+
+  /// The next lesson to do, looking at the subjects in order.
+  Lesson? nextOverall(List<String> subjects) {
+    for (final s in subjects) {
+      final l = recommended(s);
+      if (l != null) return l;
+    }
+    return null;
+  }
+
   /// Downloads lessons. Keeps the cached copy if there is no network.
   Future<bool> refreshLessons() async {
     try {

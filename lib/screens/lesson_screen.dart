@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
 import '../models.dart';
@@ -9,14 +10,15 @@ import '../services/phrases.dart';
 import '../services/voice.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/confetti.dart';
 
 enum _Stage { intro, exercise, done }
 
 /// One lesson: a spoken introduction, then the exercises, then the stars.
 ///
-/// Adaptive rule (V1): a wrong answer shows the right one, and the same
-/// exercise comes back once at the end of the lesson. The score only counts
-/// answers found on the first try.
+/// Adaptive rule: a wrong answer shows the right one, and the same exercise
+/// comes back once at the end of the lesson. The score only counts answers
+/// found on the first try.
 class LessonScreen extends StatefulWidget {
   final Lesson lesson;
 
@@ -37,10 +39,12 @@ class _LessonScreenState extends State<LessonScreen> {
   final Set<String> _requeued = {};
   String? _chosen;
   bool? _lastCorrect;
+  String _praise = '';
   int _stars = 0;
   Timer? _timer;
-
   late Voice _voice;
+
+  Subject get _subject => Subject.of(widget.lesson.subject);
   String get _language => AppScope.read(context).session?.language ?? 'fr';
   Exercise get _current => _queue[_pos];
 
@@ -113,12 +117,15 @@ class _LessonScreenState extends State<LessonScreen> {
     setState(() {
       _chosen = option;
       _lastCorrect = correct;
+      _praise = Phrases.praise[_random.nextInt(Phrases.praise.length)];
     });
 
     if (correct) {
-      _voice.say(text: Phrases.praise[_random.nextInt(Phrases.praise.length)]);
-      _timer = Timer(const Duration(milliseconds: 1400), _next);
+      HapticFeedback.lightImpact();
+      _voice.say(text: _praise);
+      _timer = Timer(const Duration(milliseconds: 1500), _next);
     } else {
+      HapticFeedback.mediumImpact();
       _voice.say(text: Phrases.wrongAnswer(e.answer));
     }
   }
@@ -175,19 +182,43 @@ class _LessonScreenState extends State<LessonScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.lesson.titleFr)),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: switch (_stage) {
-            _Stage.intro => _intro(),
-            _Stage.exercise => _exercise(),
-            _Stage.done => _done(),
-          },
-        ),
+        child: switch (_stage) {
+          _Stage.intro => _intro(),
+          _Stage.exercise => _exercise(),
+          _Stage.done => _done(),
+        },
       ),
     );
   }
+
+  Widget _topBar({double? progress}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 20, 4),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Quitter la leçon',
+            icon: const Icon(Icons.close_rounded, size: 30, color: KColors.muted),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: progress == null
+                ? Text(_subject.title.toUpperCase(),
+                    style: TextStyle(
+                        color: _subject.color,
+                        fontSize: 14,
+                        letterSpacing: 1,
+                        fontWeight: FontWeight.w900))
+                : KProgress(value: progress, color: _subject.color, height: 16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ intro
 
   Widget _intro() {
     final t = Theme.of(context).textTheme;
@@ -195,18 +226,30 @@ class _LessonScreenState extends State<LessonScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _topBar(),
         Expanded(
           child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
             children: [
-              const SizedBox(height: 12),
-              Text(widget.lesson.emoji ?? '⭐',
-                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 80)),
-              const SizedBox(height: 12),
-              Text(widget.lesson.titleFr, textAlign: TextAlign.center, style: t.headlineSmall),
-              const SizedBox(height: 16),
-              Text(widget.lesson.introFr, textAlign: TextAlign.center, style: t.bodyLarge),
+              Center(child: EmojiBadge(emoji: widget.lesson.emoji ?? _subject.emoji, color: _subject.color, size: 120)),
               const SizedBox(height: 20),
-              Center(child: ListenButton(onPressed: _speakIntro, size: 64)),
+              Text(widget.lesson.titleFr, textAlign: TextAlign.center, style: t.headlineMedium),
+              const SizedBox(height: 6),
+              Text('${widget.lesson.exercises.length} exercices · Niveau ${widget.lesson.level}',
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: KColors.muted)),
+              const SizedBox(height: 22),
+              Chunky(
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ListenButton(onPressed: _speakIntro, size: 52),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text(widget.lesson.introFr, style: t.bodyLarge)),
+                  ],
+                ),
+              ),
               if (spoken.missingLocalAudio) ...[
                 const SizedBox(height: 12),
                 const Center(child: MissingAudioNote()),
@@ -214,143 +257,270 @@ class _LessonScreenState extends State<LessonScreen> {
             ],
           ),
         ),
-        FilledButton(onPressed: _begin, child: const Text('Commencer')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: _bigButton('C\'est parti !', _subject.color, _begin),
+        ),
       ],
     );
   }
+
+  Widget _bigButton(String label, Color color, VoidCallback onTap) {
+    return Chunky(
+      onTap: onTap,
+      color: color,
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      radius: 18,
+      child: Text(label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              color: Colors.white, fontSize: 20, letterSpacing: 0.4, fontWeight: FontWeight.w900)),
+    );
+  }
+
+  // ------------------------------------------------------------------ exercise
 
   Widget _exercise() {
     final e = _current;
     final t = Theme.of(context).textTheme;
     final spoken = _promptSpoken(e);
-    final isWord = e.kind == 'choose_word';
+    final longOptions = e.options.any((o) => o.runes.length > 9);
+    final done = _pos + (_lastCorrect == null ? 0 : 1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: (_pos + (_lastCorrect == null ? 0 : 1)) / _queue.length,
-            minHeight: 12,
-            backgroundColor: KColors.sand,
-            color: KColors.green,
-          ),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            ListenButton(onPressed: _speakPrompt),
-            const SizedBox(width: 14),
-            Expanded(child: Text(e.promptFr, style: t.titleLarge)),
-          ],
-        ),
-        if (spoken.missingLocalAudio) ...[
-          const SizedBox(height: 8),
-          const Align(alignment: Alignment.centerLeft, child: MissingAudioNote()),
-        ],
-        const SizedBox(height: 16),
-        if (e.display != null)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              e.display!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: e.kind == 'count_objects' ? 40 : 52,
-                fontWeight: FontWeight.w900,
-                letterSpacing: e.kind == 'count_objects' ? 6 : 0,
-                height: 1.3,
-              ),
-            ),
-          ),
-        const SizedBox(height: 16),
+        _topBar(progress: done / _queue.length),
         Expanded(
-          child: GridView.count(
-            crossAxisCount: 2,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: 14,
-            childAspectRatio: isWord ? 1.6 : 1.25,
-            children: e.options.map((o) => _option(o, e.answer)).toList(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            children: [
+              if (_requeued.contains(e.id) && _answeredOnce.contains(e.id) && _lastCorrect == null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text('ON RÉESSAIE',
+                      style: TextStyle(
+                          color: KColors.saffron, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ListenButton(onPressed: _speakPrompt, size: 52, color: _subject.color),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text(e.promptFr, style: t.titleLarge)),
+                ],
+              ),
+              if (spoken.missingLocalAudio) ...[
+                const SizedBox(height: 8),
+                const Align(alignment: Alignment.centerLeft, child: MissingAudioNote()),
+              ],
+              const SizedBox(height: 18),
+              if (e.display != null) ...[
+                _displayCard(e),
+                const SizedBox(height: 18),
+              ],
+              if (longOptions)
+                ...e.options.map((o) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _option(o, e.answer, long: true),
+                    ))
+              else
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: e.options.length == 2 ? 1.1 : 1.45,
+                  children: e.options.map((o) => _option(o, e.answer)).toList(),
+                ),
+            ],
           ),
         ),
-        if (_lastCorrect == false) ...[
-          Text('La bonne réponse est : ${e.answer}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w800, color: KColors.green)),
-          const SizedBox(height: 10),
-          FilledButton(onPressed: _next, child: const Text('Continuer')),
-        ],
+        _feedbackPanel(e),
       ],
     );
   }
 
-  Widget _option(String option, String answer) {
-    Color bg = Colors.white;
-    Color fg = KColors.ink;
-    Color border = Colors.black12;
-    if (_lastCorrect != null) {
-      if (option == answer) {
-        bg = KColors.green;
-        fg = Colors.white;
-        border = KColors.green;
-      } else if (option == _chosen) {
-        bg = KColors.red;
-        fg = Colors.white;
-        border = KColors.red;
-      }
-    }
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
+  Widget _displayCard(Exercise e) {
+    final isSentence = e.kind == 'read_sentence';
+    final isObjects = RegExp(r'^[^\w\s]+(\s*\+\s*[^\w\s]+)?$', unicode: true).hasMatch(e.display!.trim());
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 18, vertical: isSentence ? 22 : 18),
+      decoration: BoxDecoration(
+        color: isSentence ? KColors.tint(_subject.color, 0.9) : Colors.white,
         borderRadius: BorderRadius.circular(22),
-        onTap: () => _answer(option),
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: border, width: 2),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(option,
-                  style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: fg)),
-            ),
-          ),
+        border: Border.all(color: isSentence ? KColors.tint(_subject.color, 0.6) : KColors.line, width: 2),
+      ),
+      child: Text(
+        e.display!,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: isSentence ? 26 : (isObjects ? 40 : 44),
+          fontWeight: isSentence ? FontWeight.w800 : FontWeight.w900,
+          letterSpacing: isObjects ? 4 : 0,
+          height: 1.35,
+          color: KColors.ink,
         ),
       ),
     );
   }
 
+  Widget _option(String option, String answer, {bool long = false}) {
+    var face = Colors.white;
+    var border = KColors.line;
+    var fg = KColors.ink;
+    if (_lastCorrect != null) {
+      if (option == answer) {
+        face = KColors.tint(KColors.leaf, 0.85);
+        border = KColors.leaf;
+        fg = KColors.darken(KColors.leaf, 0.25);
+      } else if (option == _chosen) {
+        face = KColors.tint(KColors.red, 0.85);
+        border = KColors.red;
+        fg = KColors.darken(KColors.red, 0.2);
+      }
+    }
+    final text = Text(
+      option,
+      textAlign: long ? TextAlign.left : TextAlign.center,
+      style: TextStyle(
+        fontSize: long ? 19 : (option.runes.length > 4 ? 26 : 38),
+        fontWeight: FontWeight.w900,
+        color: fg,
+      ),
+    );
+    return Chunky(
+      onTap: _lastCorrect == null ? () => _answer(option) : null,
+      color: face,
+      border: border,
+      edge: border,
+      radius: 20,
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: long ? 16 : 8),
+      child: long ? text : Center(child: FittedBox(fit: BoxFit.scaleDown, child: text)),
+    );
+  }
+
+  Widget _feedbackPanel(Exercise e) {
+    final show = _lastCorrect != null;
+    final ok = _lastCorrect == true;
+    final color = ok ? KColors.leaf : KColors.red;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      transitionBuilder: (child, anim) =>
+          SizeTransition(sizeFactor: anim, axisAlignment: -1, child: child),
+      child: !show
+          ? const SizedBox(width: double.infinity, key: ValueKey('none'))
+          : Container(
+              key: ValueKey('feedback-$_pos'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              color: KColors.tint(color, 0.86),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(ok ? Icons.check_circle_rounded : Icons.cancel_rounded, color: color, size: 30),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          ok ? _praise : 'Bonne réponse : ${e.answer}',
+                          style: TextStyle(
+                              color: KColors.darken(color, 0.2), fontSize: 21, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _bigButton('Continuer', color, _next),
+                ],
+              ),
+            ),
+    );
+  }
+
+  // ------------------------------------------------------------------ done
+
   Widget _done() {
     final t = Theme.of(context).textTheme;
     final total = widget.lesson.exercises.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Stack(
       children: [
-        const Spacer(),
-        Center(child: StarsRow(count: _stars, size: 72)),
-        const SizedBox(height: 20),
-        Text(_doneMessage(_stars), textAlign: TextAlign.center, style: t.headlineSmall),
-        const SizedBox(height: 12),
-        Text('Tu as trouvé ${_firstTryRight.length} réponses sur $total du premier coup.',
-            textAlign: TextAlign.center, style: t.bodyLarge),
-        const Spacer(),
-        OutlinedButton(onPressed: _restart, child: const Text('Recommencer')),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Retour aux leçons'),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Spacer(),
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (i) {
+                  final on = i < _stars;
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: Duration(milliseconds: 500 + i * 250),
+                    curve: Curves.elasticOut,
+                    builder: (_, v, child) => Transform.scale(scale: on ? v : 1, child: child),
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: i == 1 ? 24 : 0, left: 4, right: 4),
+                      child: Icon(Icons.star_rounded,
+                          size: i == 1 ? 96 : 76, color: on ? KColors.star : KColors.line),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Text(_doneMessage(_stars), textAlign: TextAlign.center, style: t.headlineSmall),
+            ),
+            const SizedBox(height: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
+                children: [
+                  Expanded(child: _resultTile('🎯', '${_firstTryRight.length}/$total', 'du premier coup')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _resultTile('⭐', '$_stars/3', 'étoiles')),
+                ],
+              ),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: _bigButton('Continuer', _subject.color, () => Navigator.of(context).pop()),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+              child: Chunky(
+                onTap: _restart,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                radius: 18,
+                child: const Text('Recommencer',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: KColors.ink)),
+              ),
+            ),
+          ],
         ),
+        if (_stars >= 1) const Positioned.fill(child: Confetti()),
       ],
+    );
+  }
+
+  Widget _resultTile(String emoji, String value, String label) {
+    return Chunky(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Column(
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 24)),
+          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(label,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: KColors.muted)),
+        ],
+      ),
     );
   }
 }

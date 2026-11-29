@@ -49,15 +49,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
           children: [
-            const Text('🧑🏾‍🏫', textAlign: TextAlign.center, style: TextStyle(fontSize: 84)),
-            const SizedBox(height: 8),
+            const Center(child: EmojiBadge(emoji: '🧑🏾‍🏫', color: KColors.saffron, size: 132)),
+            const SizedBox(height: 18),
             Text('Karamogo', textAlign: TextAlign.center, style: t.headlineLarge),
-            const SizedBox(height: 4),
-            Text('Ton professeur, dans ta langue',
-                textAlign: TextAlign.center, style: t.bodyLarge),
-            const SizedBox(height: 36),
+            const SizedBox(height: 6),
+            Text('Ton professeur, dans ta langue.\nLire, compter et découvrir le monde.',
+                textAlign: TextAlign.center,
+                style: t.bodyLarge?.copyWith(color: KColors.muted)),
+            const SizedBox(height: 34),
             Text('Choisis ta langue', style: t.titleLarge),
             const SizedBox(height: 12),
             Row(
@@ -67,24 +68,33 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 Expanded(child: _languageCard('mos')),
               ],
             ),
-            const SizedBox(height: 36),
-            FilledButton.icon(
-              onPressed: _busy ? null : _start,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 22, height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-                  : const Icon(Icons.play_arrow_rounded, size: 30),
-              label: const Text('Je commence'),
+            const SizedBox(height: 34),
+            Chunky(
+              onTap: _busy ? null : _start,
+              color: KColors.terracotta,
+              padding: const EdgeInsets.symmetric(vertical: 17),
+              radius: 18,
+              child: _busy
+                  ? const Center(
+                      child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white)))
+                  : const Text('Je commence',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
             ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: _busy
+            const SizedBox(height: 12),
+            Chunky(
+              onTap: _busy
                   ? null
                   : () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const CodeScreen())),
-              icon: const Icon(Icons.pin_rounded),
-              label: const Text("J'ai déjà un code"),
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              radius: 18,
+              child: const Text("J'ai déjà un code",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: KColors.indigo)),
             ),
           ],
         ),
@@ -94,31 +104,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   Widget _languageCard(String code) {
     final selected = _language == code;
-    return Material(
-      color: selected ? KColors.orange : Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          setState(() => _language = code);
-          AppScope.voiceOf(context).say(text: languageName(code));
-        },
-        child: Container(
-          height: 96,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? KColors.orange : Colors.black26, width: 2),
-          ),
-          child: Text(
-            languageName(code),
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: selected ? Colors.white : KColors.ink,
-            ),
-          ),
-        ),
+    return Chunky(
+      onTap: () {
+        setState(() => _language = code);
+        AppScope.voiceOf(context).say(text: languageName(code));
+      },
+      color: selected ? KColors.tint(KColors.indigo, 0.85) : Colors.white,
+      border: selected ? KColors.indigo : null,
+      edge: selected ? KColors.indigo : null,
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      child: Column(
+        children: [
+          Text(code == 'fr' ? 'Bonjour' : 'Ne y yibeoogo',
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? KColors.indigo : KColors.muted)),
+          const SizedBox(height: 4),
+          Text(languageName(code),
+              style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: selected ? KColors.indigo : KColors.ink)),
+        ],
       ),
     );
   }

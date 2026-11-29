@@ -58,13 +58,15 @@ def lesson_phrases(lessons: list[dict]) -> list[str]:
         out.append(f"{l['title_fr']}. {l['intro_fr']}")
         for e in l.get("exercises") or []:
             out.append(e["prompt_fr"])
-            out.append(f"Ce n'est pas ça. La bonne réponse est : {e['answer']}.")
+            if re.search(r"\w", e["answer"]):
+                out.append(f"Ce n'est pas ça. La bonne réponse est : {e['answer']}.")
     return out
 
 
 def spoken_form(text: str) -> str:
     """What the voice reads. Syllables and words written in capitals (MA, BO,
     MAMA) are read as sounds, not spelled letter by letter."""
+    text = text.replace("FCFA", "francs")
     text = re.sub(r"\b([A-ZÀ-Ý]{2,})\b", lambda m: m.group(1).lower(), text)
     text = text.replace("…", "...")
     # "3 - 1" is read "3 moins 1"

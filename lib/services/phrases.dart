@@ -18,9 +18,12 @@ class Phrases {
   static const done2 = "Très bien ! Deux étoiles. Continue comme ça !";
   static const done1 = "Bien ! Une étoile. Tu peux recommencer pour en gagner plus.";
   static const done0 = "Ce n'est pas grave, on apprend en essayant. Recommence la leçon !";
+  static const lookAnswer = "Ce n'est pas ça. Regarde, voici la bonne réponse.";
 
   // Built from lesson data; tools/generate_voice.py builds the same text.
-  static String wrongAnswer(String answer) => "Ce n'est pas ça. La bonne réponse est : $answer.";
+  static String wrongAnswer(String answer) => RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(answer)
+      ? "Ce n'est pas ça. La bonne réponse est : $answer."
+      : lookAnswer;
   static String lessonIntro(String title, String intro) => "$title. $intro";
 
   static List<String> spokenCode(String code) =>
