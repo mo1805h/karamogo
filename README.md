@@ -8,8 +8,8 @@ Projet open source sous licence [Apache 2.0](LICENSE).
 ## Ce que fait la V1 (version d'essai)
 
 - L'enfant choisit sa langue (français ou mooré) et reçoit un **code à 4 chiffres**. Aucun nom n'est demandé.
-- **31 leçons, 186 exercices**, sur trois matières (programme dans `tools/curriculum.py`) :
-  - **Lire** : voyelles, consonnes, syllabes, mots du marché et des animaux, phrases et une petite histoire
+- **47 leçons, 282 exercices**, sur trois matières (programme dans `tools/curriculum.py`) :
+  - **Lire et écrire** : toutes les voyelles et consonnes, les sons OU/ON/AN/OI/É/È, syllabes, mots, petits mots, phrases, deux histoires, et des exercices d'**écriture** (l'enfant assemble les lettres d'un mot ou les mots d'une phrase)
   - **Compter** : jusqu'à 20, plus grand / plus petit, additions et soustractions, pièces en FCFA, problèmes du marché, formes
   - **Découvrir** : lavage des mains, eau propre, bien manger, le corps, les animaux, la nature, les saisons, la sécurité
 - Le professeur **parle** : chaque phrase est enregistrée à l'avance avec une voix française naturelle (Kokoro, open source, `tools/generate_voice.py`), ou avec un enregistrement en mooré quand il existe.
@@ -50,7 +50,14 @@ Il faut Flutter (version 3.24 ou plus récente) et un téléphone Android.
    ```
    Le fichier se trouve dans `build/app/outputs/flutter-apk/app-release.apk`.
 
-## Ajouter les voix en mooré
+## Le mooré
+
+Quand l'enfant choisit le mooré, l'appli affiche et dit chaque phrase en mooré :
+- les textes sont traduits automatiquement du français (modèle NLLB-200 de Meta) et lus par une voix mooré (modèle MMS-TTS de Meta), pendant la compilation (`tools/moore.py`) ;
+- **la traduction automatique fait des erreurs** : à chaque compilation, le fichier `moore_review.csv` (dans Releases) liste toutes les phrases. Un locuteur mooré corrige, puis on met les corrections dans `content/moore.json` sous la forme `{"phrase en français": "phrase en mooré"}`. Les corrections humaines remplacent toujours la machine ;
+- les modèles NLLB et MMS sont sous licence CC BY-NC 4.0 (usage non commercial).
+
+## Ajouter des enregistrements humains en mooré
 
 1. Enregistre la consigne avec ton téléphone (format `.m4a` ou `.mp3`).
 2. Dans Supabase : **Storage → audio → Upload file**. Range les fichiers par leçon, par exemple `mos/calcul-01-intro.m4a`.

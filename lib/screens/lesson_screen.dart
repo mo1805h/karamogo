@@ -251,7 +251,9 @@ class _LessonScreenState extends State<LessonScreen> {
                   children: [
                     ListenButton(onPressed: _speakIntro, size: 52),
                     const SizedBox(width: 14),
-                    Expanded(child: _bilingual(widget.lesson.introFr, t.bodyLarge)),
+                    Expanded(
+                        child: _bilingual(widget.lesson.introFr, t.bodyLarge,
+                            lookup: Phrases.lessonIntro(widget.lesson.titleFr, widget.lesson.introFr))),
                   ],
                 ),
               ),
@@ -351,8 +353,9 @@ class _LessonScreenState extends State<LessonScreen> {
 
   /// Shows the Mooré translation first when the child learns in Mooré,
   /// with the French sentence underneath.
-  Widget _bilingual(String french, TextStyle? style, {TextAlign align = TextAlign.start}) {
-    final mos = _language == 'mos' ? _voice.mooreText(french) : null;
+  Widget _bilingual(String french, TextStyle? style,
+      {TextAlign align = TextAlign.start, String? lookup}) {
+    final mos = _language == 'mos' ? _voice.mooreText(lookup ?? french) : null;
     if (mos == null) return Text(french, style: style, textAlign: align);
     return Column(
       crossAxisAlignment: align == TextAlign.center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
