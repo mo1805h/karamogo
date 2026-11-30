@@ -23,3 +23,6 @@ android/key.properties
 # iOS / others (not used yet)
 ios/Flutter/ephemeral/
 **/Pods/
+
+# Voice build cache
+.voicecache/

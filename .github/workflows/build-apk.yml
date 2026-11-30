@@ -22,6 +22,18 @@ jobs:
         with:
           python-version: '3.11'
 
+      # Recordings and models are kept between builds: only new sentences
+      # are recorded again.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            assets/voice/fr
+            assets/voice/mos
+            .voicecache
+            ~/.cache/huggingface
+          key: voice-${{ github.run_id }}
+          restore-keys: voice-
+
       - name: Record the teacher's voice (natural French voice)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg

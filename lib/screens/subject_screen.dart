@@ -27,7 +27,7 @@ class SubjectScreen extends StatelessWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 190,
+            expandedHeight: 236,
             backgroundColor: subject.color,
             foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
@@ -37,7 +37,7 @@ class SubjectScreen extends StatelessWidget {
                       color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
               background: Container(
                 color: subject.color,
-                padding: const EdgeInsets.fromLTRB(24, 70, 24, 56),
+                padding: const EdgeInsets.fromLTRB(24, 64, 24, 64),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [

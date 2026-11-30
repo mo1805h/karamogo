@@ -94,6 +94,9 @@ def main() -> None:
     for text in unique:
         key = key_for(text)
         mp3 = os.path.join(OUT, f"{key}.mp3")
+        if os.path.exists(mp3):  # already recorded in an earlier build (cache)
+            keys.append(key)
+            continue
         chunks = [audio for _, _, audio in pipeline(spoken_form(text), voice=VOICE, speed=SPEED)]
         if not chunks:
             print(f"skipped (no audio): {text}", file=sys.stderr)
